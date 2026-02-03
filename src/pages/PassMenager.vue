@@ -4,7 +4,7 @@
       <h3>Учетные записи</h3>
       <DxButton text="+" type="default" styling-mode="contained" @click="store.addProfile" />
     </div>
-    <div class="form-container">
+    <div v-if="profiles.length" class="form-container">
       <div class="profile-card">
         <div class="first-cell">
           <p>Метки</p>
@@ -19,7 +19,11 @@
     <div v-if="profiles.length" class="form-container">
       <div v-for="profile in profiles" :key="profile.id" class="profile-card">
         <div class="first-cell">
-          <DxTextBox v-model:value="profile.mark" placeholder="Метки" />
+          <DxTextBox
+            v-model:value="profile.mark"
+            placeholder="Метки"
+            @focus-out="validateForm(profile)"
+          />
 
           <DxSelectBox
             v-model:value="profile.type"
@@ -27,6 +31,7 @@
             value-expr="id"
             display-expr="label"
             placeholder="Тип записи"
+            @value-changed="validateForm(profile)"
           />
         </div>
 
@@ -35,6 +40,11 @@
             v-model:value="profile.login"
             placeholder="Логин"
             :class="{ full: profile.type === 'LDAP' }"
+            :max-length="100"
+            :key="`password-${profile.id}`"
+            :validation-status="getProfileErrors(profile.id).login ? 'invalid' : 'valid'"
+            :validation-error="getProfileErrors(profile.id).login"
+            @focus-out="validateForm(profile)"
           />
 
           <DxTextBox
@@ -43,6 +53,11 @@
             :mode="profile.showPassword ? 'text' : 'password'"
             placeholder="Пароль"
             :buttons="passwordButtons(profile)"
+            :max-length="100"
+            :key="`password-${profile.id}`"
+            :validation-status="getProfileErrors(profile.id).password ? 'invalid' : 'valid'"
+            :validation-error="getProfileErrors(profile.id).password"
+            @focus-out="validateForm(profile)"
           />
         </div>
         <div class="third-cell">
@@ -67,18 +82,28 @@ import { DxTextBox } from 'devextreme-vue/text-box'
 import { DxSelectBox } from 'devextreme-vue/select-box'
 import { DxButton } from 'devextreme-vue/button'
 import { usePassMenagerStore } from '@/stores/pmenager'
-import { computed } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
+import type { Profile } from '@/types'
 
 const store = usePassMenagerStore()
+
+const errors = reactive({})
 
 const typeOptions = [
   { id: 'Локальная', label: 'Локальная' },
   { id: 'LDAP', label: 'LDAP' },
 ]
 
-const profiles = computed(() => store.profiles)
+const profiles = computed<Profile[]>(() => {
+  return [...store.profiles].map((profile) => {
+    return {
+      ...profile,
+      mark: Array.isArray(profile.mark) ? profile.mark.join(';') : profile.mark,
+    }
+  })
+})
 
-const passwordButtons = (profile: any) => [
+const passwordButtons = (profile: Profile) => [
   {
     name: 'togglePassword',
     location: 'after',
@@ -91,6 +116,54 @@ const passwordButtons = (profile: any) => [
     },
   },
 ]
+
+function getProfileErrors(id: string) {
+  if (!errors[id]) {
+    errors[id] = {
+      login: null,
+      password: null,
+    }
+  }
+  return errors[id]
+}
+
+function validateForm(profile: Profile) {
+  const profileErrors = getProfileErrors(profile.id)
+  let isValid = true
+
+  if (!profile.login || !profile.login.trim()) {
+    profileErrors.login = { message: 'Логин обязателен' }
+    isValid = false
+  } else {
+    profileErrors.login = null
+  }
+
+  if (profile.type !== 'LDAP') {
+    if (!profile.password || !profile.password.trim()) {
+      profileErrors.password = { message: 'Пароль обязателен' }
+      isValid = false
+    } else {
+      profileErrors.password = null
+    }
+  } else {
+    profileErrors.password = null
+  }
+
+  if (isValid) {
+    saveProfile(profile)
+  }
+}
+
+function saveProfile(profile: Profile) {
+  if (profile.mark) {
+    profile.mark = profile.mark.replace(/\s+/g, '').split(';')
+  }
+  store.updateProfile(profile)
+}
+
+onMounted(() => {
+  store.loadProfilesData()
+})
 </script>
 
 <style scoped>

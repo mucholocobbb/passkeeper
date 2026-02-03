@@ -1,0 +1,45 @@
+{
+  "accounts": [
+    {
+      "id": "1770128530497",
+      "mark": [
+        "PUSS",
+        "XXX"
+      ],
+      "type": "LDAP",
+      "login": "testing",
+      "password": null,
+      "showPassword": false
+    },
+    {
+      "id": "1770134501165",
+      "mark": [
+        "FUSS"
+      ],
+      "type": "Локальная",
+      "login": "user3",
+      "password": "testuser",
+      "showPassword": false
+    },
+    {
+      "id": "1770138072686",
+      "mark": [
+        "fdsa",
+        "play",
+        "xxx"
+      ],
+      "type": "Локальная",
+      "login": "user2",
+      "password": "userpuser",
+      "showPassword": false
+    },
+    {
+      "id": "1770140170434",
+      "mark": "",
+      "type": "LDAP",
+      "login": "login1",
+      "password": null,
+      "showPassword": false
+    }
+  ]
+}
