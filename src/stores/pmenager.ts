@@ -1,48 +1,75 @@
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import type { Profile } from '@/types/index'
 
 export const usePassMenagerStore = defineStore('PassMenager', () => {
-  const profiles = ref([
-    {
-      id: '1',
-      mark: 'XXX',
-      type: 'Локальная',
-      login: 'egor',
-      password: 'pass',
-      showPassword: false,
-    },
-    {
-      id: '2',
-      mark: 'PUSS',
-      type: 'LDAP',
-      login: 'testing',
-      password: null,
-      showPassword: false,
-    },
-    {
-      id: '3',
-      mark: 'FUSS',
-      type: 'Локальная',
-      login: 'ergo',
-      password: 'ergo',
-      showPassword: false,
-    },
-  ])
+  const profiles = ref<Profile[]>([])
 
-  async function deleteProfile(profileId: any) {
-    profiles.value = profiles.value.filter((profile: any) => profile.id !== profileId)
+  async function createProfile(profile: Profile): Promise<void> {
+    try {
+      await fetch('http://localhost:3000/accounts/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile),
+      })
+    } catch (error) {
+      console.error('Error creating profile:', error)
+    }
   }
 
-  function addProfile() {
-    const item = profiles.value.push({
+  async function updateProfile(profile: Profile): Promise<void> {
+    try {
+      await fetch(`http://localhost:3000/accounts/${profile.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile),
+      })
+    } catch (error) {
+      console.error('Error updating profile:', error)
+    }
+  }
+
+  async function deleteProfile(profileId: string): Promise<void> {
+    profiles.value = profiles.value.filter((p) => p.id !== profileId)
+
+    try {
+      await fetch(`http://localhost:3000/accounts/${profileId}`, {
+        method: 'DELETE',
+      })
+    } catch (error) {
+      console.error('Error deleting profile:', error)
+    }
+  }
+
+  async function loadProfilesData(): Promise<void> {
+    try {
+      const response = await fetch('http://localhost:3000/accounts')
+      profiles.value = await response.json()
+    } catch (error) {
+      console.error('Error fetching profiles:', error)
+    }
+  }
+
+  function addProfile(): void {
+    const item: Profile = {
       id: Date.now().toString(),
       mark: '',
       type: 'Локальная',
       login: '',
-      password: this.type === 'Локальная' ? '' : null,
+      password: null,
       showPassword: false,
-    })
+    }
+
+    profiles.value.push(item)
+    createProfile(item)
   }
 
-  return { addProfile, deleteProfile, profiles }
+  return {
+    profiles,
+    loadProfilesData,
+    createProfile,
+    updateProfile,
+    deleteProfile,
+    addProfile,
+  }
 })
